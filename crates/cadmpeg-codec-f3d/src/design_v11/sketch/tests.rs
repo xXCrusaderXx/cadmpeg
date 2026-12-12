@@ -484,9 +484,18 @@ fn a_sketch_of_an_unordered_member_anchors_its_plane_in_the_current_state() {
 
 /// The design parameters of the scope of `model` whose ids are `keys`.
 fn in_scope(keys: &[&str]) -> Vec<cadmpeg_ir::design::parameter::DesignParameter> {
+    in_scope_of(&stated(), keys)
+}
+
+/// The design parameters that `stated` gives the scope of `model`, of those
+/// whose ids are `keys`.
+fn in_scope_of(
+    stated: &[Parameter],
+    keys: &[&str],
+) -> Vec<cadmpeg_ir::design::parameter::DesignParameter> {
     let definitions = BTreeMap::from([(String::new(), crate::tree::file_root_id())]);
     super::super::parameters::project(
-        &stated(),
+        stated,
         &HashMap::new(),
         &definitions,
         &BTreeSet::new(),

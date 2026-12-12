@@ -1,14 +1,15 @@
 //! The circular and rectangular sketch patterns that a design states.
 
-use super::super::{project, Sketches};
+use super::super::{project, Records, Sketches};
 use super::*;
 
 /// The relations and losses of [`model`] with the point entities `keys` and
 /// the relations `relations`, where `width` is a design parameter of the
-/// scope.
+/// scope whose value is `width` millimetres.
 fn patterned(
     keys: &[&str],
     relations: Vec<(&str, SketchConstraintDefinition)>,
+    width: f64,
 ) -> (Vec<Stated<Planar>>, Vec<LossNote>) {
     let mut model = model();
     for (key, u) in keys.iter().zip(1..) {
@@ -20,18 +21,17 @@ fn patterned(
     for (key, definition) in relations {
         model.constraints.push(related(key, definition));
     }
-    let parameters = in_scope(&["width"]);
+    let stated: &'static [Parameter] = Box::leak(Box::new([length("width", width)]));
+    let parameters = in_scope_of(stated, &["width"]);
     let parameters = parameters.iter().collect::<Vec<_>>();
+    let unordered = BTreeSet::new();
+    let mut scope = scope(&model, &unordered, &parameters);
+    scope.records = Box::leak(Box::new(Records::new(&model, stated)));
     let mut features = [unresolved_sketch(OWNER)];
     let mut out = Sketches::default();
     let mut losses = Vec::new();
-    project(
-        &scope(&model, &BTreeSet::new(), &parameters),
-        &mut features,
-        &mut out,
-        &mut losses,
-    )
-    .expect("the session admits the evaluation");
+    project(&scope, &mut features, &mut out, &mut losses)
+        .expect("the session admits the evaluation");
     (out.constraints, losses)
 }
 
@@ -84,6 +84,7 @@ fn a_circular_pattern_fits_a_whole_turn_or_spans_its_angle() {
                 circular(FRAC_PI_2, &[("s1", FRAC_PI_4), ("s2", FRAC_PI_2)]),
             ),
         ],
+        30.0,
     );
     let instances = |keys: &[&str]| {
         keys.iter()
@@ -134,7 +135,7 @@ fn a_circular_pattern_fits_a_whole_turn_or_spans_its_angle() {
 }
 
 #[test]
-fn a_rectangular_pattern_runs_against_a_negative_spacing_and_binds_its_distance() {
+fn a_rectangular_pattern_runs_against_a_negative_spacing_and_negates_its_distance() {
     let direction = |u: f64, v: f64, spacing: f64, distance| SketchPatternDirection {
         direction: UnitVector2::new([u, v]).unwrap(),
         spacing: Length::new(spacing).unwrap(),
@@ -165,6 +166,7 @@ fn a_rectangular_pattern_runs_against_a_negative_spacing_and_binds_its_distance(
                 },
             },
         )],
+        -30.0,
     );
     let instance = |index: [i32; 2], key: &str| SketchPatternInstance {
         index: InstanceIndex(index.to_vec()),
@@ -183,7 +185,7 @@ fn a_rectangular_pattern_runs_against_a_negative_spacing_and_binds_its_distance(
                         ))),
                         spacing: Spacing::Pitch {
                             count: Some(Dimension::Literal(2)),
-                            pitch: Some(Dimension::Parameter(bind("width"))),
+                            pitch: Some(Dimension::Negated(bind("width"))),
                         },
                         sides: None,
                     },
