@@ -3559,7 +3559,8 @@ fn spatial_radial_dimension_definition(
         return None;
     };
     let scale = 1.0 + measured.max(expected.abs());
-    (expected.is_finite()
+    (measured.is_finite()
+        && expected.is_finite()
         && (measured - expected.abs()).abs()
             <= EPS_DIMENSIONS_SPATIAL_POINT_DISTANCE_MATCHES_E9 * scale)
         .then(|| SpatialSketchConstraintDefinition::Radial {

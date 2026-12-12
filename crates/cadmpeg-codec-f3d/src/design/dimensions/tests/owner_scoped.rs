@@ -190,6 +190,21 @@ fn a_spatial_radial_dimension_measures_its_circle() {
         spatial_radial_dimension_definition(&point, "Diameter Dimension-2", 9.0, &parameter)
             .is_none()
     );
+    let huge = SpatialSketchEntity::new(
+        circle.id().clone(),
+        circle.sketch.clone(),
+        SpatialSketchGeometry::circle(
+            Point3::new(1.0, 2.0, 3.0),
+            Vector3::new(0.0, 0.6, 0.8),
+            Vector3::new(1.0, 0.0, 0.0),
+            Length::new(1.0e308).unwrap(),
+        )
+        .unwrap(),
+    );
+    assert!(
+        spatial_radial_dimension_definition(&huge, "Diameter Dimension-2", 9.0, &parameter)
+            .is_none()
+    );
 }
 
 #[test]
